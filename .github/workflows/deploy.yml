@@ -1,0 +1,32 @@
+name: Deploy
+
+on:
+  push:
+    tags:
+      - "v*"
+
+jobs:
+  deploy:
+    name: Deploy to QGIS plugin repository
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.x"
+
+      - name: Install dependencies
+        run: pip install sphinx qgis-plugin-ci
+
+      - name: Build Sphinx docs
+        run: make html
+        working-directory: help
+
+      - name: Release
+        run: |
+          qgis-plugin-ci release ${{ github.ref_name }} \
+            --github-token ${{ secrets.GITHUB_TOKEN }} \
+            --qgis-token ${{ secrets.QGIS_PLUGIN_TOKEN }} \
+            --allow-uncommitted-changes
